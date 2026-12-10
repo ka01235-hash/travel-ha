@@ -14,7 +14,7 @@
     --text: #1e293b;
   }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
-  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); max-width: 820px; margin: 0 auto; font-size: 14px; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); max-width: 860px; margin: 0 auto; font-size: 14px; }
   
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
   h1 { font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 6px; }
@@ -31,13 +31,16 @@
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
   
-  .row-top { display: grid; grid-template-columns: 130px 110px 1fr 115px; gap: 6px; margin-bottom: 6px; }
-  .row-top.wish-mode { grid-template-columns: 115px 1fr; }
+  /* 입력 폼 레이아웃 */
+  .row-top { display: grid; grid-template-columns: 125px 105px 110px 1fr 110px; gap: 6px; margin-bottom: 6px; }
+  .row-top.wish-mode { grid-template-columns: 110px 120px 1fr; }
   .row-bottom { display: flex; gap: 6px; }
   
-  @media (max-width: 600px) {
+  @media (max-width: 680px) {
     .row-top { grid-template-columns: 1fr 1fr; }
-    .row-top.wish-mode { grid-template-columns: 110px 1fr; }
+    .row-top #place { grid-column: 1 / -1; }
+    .row-top.wish-mode { grid-template-columns: 1fr 1fr; }
+    .row-top.wish-mode #place { grid-column: 1 / -1; }
   }
 
   select, input {
@@ -60,11 +63,14 @@
   .btn-sub:hover { background: #e2e8f0; }
 
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 480px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 500px; }
   th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
   th { background: #f8fafc; font-weight: 600; color: #475569; white-space: nowrap; }
+  
+  .region-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
   .badge.wish { background: #ecfdf5; color: #047857; }
+  .sub-region-tag { font-size: 0.8rem; color: #475569; font-weight: 600; }
   
   .act-group { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
   .done-btn { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; border-radius: 4px; padding: 4px 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -108,11 +114,11 @@
     <button id="tabWish" class="tab-btn" onclick="switchTab('wish')">📌 가고 싶은 곳 (<span id="cntWish">0</span>)</button>
   </div>
 
-  <!-- 입력 카드 -->
+  <!-- 입력 카드 (시/도 선택 + 세부지역 입력 분할) -->
   <div class="card">
     <div class="row-top" id="formTopRow">
       <input type="date" id="visitDate">
-      <select id="region">
+      <select id="region" onchange="updateSubRegionPlaceholder()">
         <option value="경기도">경기도</option>
         <option value="서울">서울</option>
         <option value="인천">인천</option>
@@ -127,7 +133,8 @@
         <option value="제주">제주</option>
         <option value="해외">해외</option>
       </select>
-      <input type="text" id="place" placeholder="장소명 입력 (예: 십리포해변)">
+      <input type="text" id="subRegion" placeholder="세부지역 (예: 의왕, 수원)">
+      <input type="text" id="place" placeholder="장소명 입력 (예: 백운호수)">
       <select id="rating">
         <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
         <option value="⭐⭐⭐⭐" selected>⭐⭐⭐⭐</option>
@@ -146,7 +153,7 @@
   <div class="card">
     <div class="toolbar">
       <select id="filterRegion" onchange="renderTable()" style="width: 115px; flex: none;">
-        <option value="ALL">전체 지역</option>
+        <option value="ALL">전체 시/도</option>
         <option value="경기도">경기도</option>
         <option value="서울">서울</option>
         <option value="인천">인천</option>
@@ -161,7 +168,7 @@
         <option value="제주">제주</option>
         <option value="해외">해외</option>
       </select>
-      <input type="text" id="searchInput" oninput="renderTable()" placeholder="장소 또는 메모 검색..." style="flex: 1; min-width: 140px;">
+      <input type="text" id="searchInput" oninput="renderTable()" placeholder="세부지역, 장소, 메모 검색..." style="flex: 1; min-width: 150px;">
     </div>
 
     <div class="table-wrap">
@@ -210,7 +217,11 @@
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    records = saved.map(item => ({ ...item, status: item.status || 'visited' }));
+    records = saved.map(item => ({
+      ...item,
+      status: item.status || 'visited',
+      subRegion: item.subRegion || ''
+    }));
   } catch (e) {
     records = [];
   }
@@ -223,6 +234,27 @@
 
   document.getElementById('visitDate').value = getTodayLocal();
 
+  function updateSubRegionPlaceholder() {
+    const reg = document.getElementById('region').value;
+    const subEl = document.getElementById('subRegion');
+    const examples = {
+      '경기도': '세부지역 (예: 의왕, 수원)',
+      '서울': '세부지역 (예: 강남, 성수)',
+      '인천': '세부지역 (예: 영흥도, 송도)',
+      '강원': '세부지역 (예: 속초, 강릉)',
+      '충북': '세부지역 (예: 단양, 제천)',
+      '충남': '세부지역 (예: 태안, 공주)',
+      '대전/세종': '세부지역 (예: 유성, 세종)',
+      '전북': '세부지역 (예: 전주, 군산)',
+      '전남/광주': '세부지역 (예: 여수, 순천)',
+      '경북/대구': '세부지역 (예: 경주, 포항)',
+      '경남/부산/울산': '세부지역 (예: 통영, 해운대)',
+      '제주': '세부지역 (예: 애월, 서귀포)',
+      '해외': '국가/도시 (예: 일본 오사카)'
+    };
+    subEl.placeholder = examples[reg] || '세부지역 입력 (선택)';
+  }
+
   function bindEnter(id) {
     const el = document.getElementById(id);
     el.addEventListener('keydown', function(e) {
@@ -232,6 +264,7 @@
       }
     });
   }
+  bindEnter('subRegion');
   bindEnter('place');
   bindEnter('memo');
 
@@ -272,6 +305,7 @@
     isAdding = true;
 
     const region = document.getElementById('region').value;
+    const subRegion = document.getElementById('subRegion').value.trim();
     const visitDate = currentTab === 'visited' ? document.getElementById('visitDate').value : '';
     const place = document.getElementById('place').value.trim();
     const rating = currentTab === 'visited' ? document.getElementById('rating').value : '';
@@ -289,6 +323,7 @@
       status: currentTab,
       visitDate,
       region,
+      subRegion,
       place,
       rating,
       memo
@@ -296,6 +331,7 @@
 
     saveAndRender();
 
+    // 같은 날·같은 세부지역에서 여러 장소를 연속 기록하기 편하도록 시/도, 세부지역, 날짜는 유지하고 장소·메모만 비움
     document.getElementById('place').value = '';
     document.getElementById('memo').value = '';
     setTimeout(() => {
@@ -308,7 +344,8 @@
     const item = records.find(r => r.id === id);
     if (!item) return;
     targetVisitId = id;
-    document.getElementById('modalPlaceTitle').textContent = `✅ '${item.place}' 다녀옴 등록`;
+    const locLabel = item.subRegion ? `${item.region} ${item.subRegion} · ${item.place}` : item.place;
+    document.getElementById('modalPlaceTitle').textContent = `✅ '${locLabel}' 다녀옴 등록`;
     document.getElementById('modalDate').value = getTodayLocal();
     document.getElementById('modalRating').value = '⭐⭐⭐⭐';
     document.getElementById('modalMemo').value = item.memo || '';
@@ -346,6 +383,14 @@
     renderTable();
   }
 
+  function renderRegionCell(item, isWish) {
+    const badgeClass = isWish ? 'badge wish' : 'badge';
+    if (item.subRegion) {
+      return `<div class="region-wrap"><span class="${badgeClass}">${escapeHtml(item.region)}</span><span class="sub-region-tag">${escapeHtml(item.subRegion)}</span></div>`;
+    }
+    return `<span class="${badgeClass}">${escapeHtml(item.region)}</span>`;
+  }
+
   function renderTable() {
     const filterReg = document.getElementById('filterRegion').value;
     const keyword = document.getElementById('searchInput').value.toLowerCase();
@@ -365,6 +410,7 @@
     const filtered = list.filter(item => {
       const matchReg = filterReg === 'ALL' || item.region === filterReg;
       const matchKey = !keyword ||
+        (item.subRegion || '').toLowerCase().includes(keyword) ||
         (item.place || '').toLowerCase().includes(keyword) ||
         (item.memo || '').toLowerCase().includes(keyword);
       return matchReg && matchKey;
@@ -390,7 +436,7 @@
       tbody.innerHTML = filtered.map(item => `
         <tr>
           <td style="white-space:nowrap; color:#64748b;">${escapeHtml(item.visitDate || '-')}</td>
-          <td><span class="badge">${escapeHtml(item.region)}</span></td>
+          <td>${renderRegionCell(item, false)}</td>
           <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.place)}</td>
           <td style="white-space:nowrap;">${escapeHtml(item.rating)}</td>
           <td style="min-width:140px;">${escapeHtml(item.memo)}</td>
@@ -412,7 +458,7 @@
       }
       tbody.innerHTML = filtered.map(item => `
         <tr>
-          <td><span class="badge wish">${escapeHtml(item.region)}</span></td>
+          <td>${renderRegionCell(item, true)}</td>
           <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.place)}</td>
           <td style="min-width:150px;">${escapeHtml(item.memo)}</td>
           <td>
@@ -432,10 +478,10 @@
 
   function exportCSV() {
     if (records.length === 0) { alert('저장할 기록이 없습니다.'); return; }
-    let csv = '\uFEFF구분,날짜,지역,장소,별점,메모\n';
+    let csv = '\uFEFF구분,날짜,시도,세부지역,장소,별점,메모\n';
     records.forEach(r => {
       const typeLabel = r.status === 'wish' ? '가고싶은곳' : '다녀온곳';
-      const row = [typeLabel, r.visitDate, r.region, r.place, r.rating, r.memo]
+      const row = [typeLabel, r.visitDate, r.region, r.subRegion || '', r.place, r.rating, r.memo]
         .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
       csv += row + '\n';
     });
@@ -484,16 +530,29 @@
         const rows = parseCSV(e.target.result);
         if (rows.length <= 1) { alert('불러올 데이터가 없습니다.'); return; }
         const header = rows[0].map(h => h.trim());
+        const hasSubRegion = header.includes('세부지역');
         const hasTypeCol = header[0] === '구분';
         const isDateFirst = header[0] === '날짜';
 
         const imported = rows.slice(1).map((cols, idx) => {
-          if (hasTypeCol) {
+          if (hasSubRegion) {
             return {
               id: Date.now() + idx + Math.random(),
               status: (cols[0] || '').trim() === '가고싶은곳' ? 'wish' : 'visited',
               visitDate: (cols[1] || '').trim(),
               region: (cols[2] || '기타').trim(),
+              subRegion: (cols[3] || '').trim(),
+              place: (cols[4] || '').trim(),
+              rating: (cols[5] || '').trim(),
+              memo: (cols[6] || '').trim()
+            };
+          } else if (hasTypeCol) {
+            return {
+              id: Date.now() + idx + Math.random(),
+              status: (cols[0] || '').trim() === '가고싶은곳' ? 'wish' : 'visited',
+              visitDate: (cols[1] || '').trim(),
+              region: (cols[2] || '기타').trim(),
+              subRegion: '',
               place: (cols[3] || '').trim(),
               rating: (cols[4] || '').trim(),
               memo: (cols[5] || '').trim()
@@ -504,6 +563,7 @@
               status: 'visited',
               visitDate: (cols[0] || '').trim(),
               region: (cols[1] || '기타').trim(),
+              subRegion: '',
               place: (cols[2] || '').trim(),
               rating: (cols[3] || '⭐⭐⭐⭐').trim(),
               memo: (cols[4] || '').trim()
@@ -513,6 +573,7 @@
               id: Date.now() + idx + Math.random(),
               status: 'visited',
               region: (cols[0] || '기타').trim(),
+              subRegion: '',
               place: (cols[1] || '').trim(),
               visitDate: (cols[2] || '').trim(),
               rating: (cols[3] || '⭐⭐⭐⭐').trim(),
@@ -523,8 +584,8 @@
 
         if (records.length > 0) {
           if (confirm(`총 ${imported.length}건을 찾았습니다.\n[확인] 기존 기록에 합치기 / [취소] 전체 교체`)) {
-            const keys = new Set(records.map(r => `${r.status}|${r.region}|${r.place}|${r.visitDate}`));
-            const newOnes = imported.filter(i => !keys.has(`${i.status}|${i.region}|${i.place}|${i.visitDate}`));
+            const keys = new Set(records.map(r => `${r.status}|${r.region}|${r.subRegion}|${r.place}|${r.visitDate}`));
+            const newOnes = imported.filter(i => !keys.has(`${i.status}|${i.region}|${i.subRegion}|${i.place}|${i.visitDate}`));
             records = [...newOnes, ...records];
           } else {
             records = imported;
