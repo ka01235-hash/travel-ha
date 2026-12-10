@@ -31,16 +31,35 @@
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
   
-  /* 입력 폼 레이아웃 */
-  .row-top { display: grid; grid-template-columns: 125px 105px 110px 1fr 110px; gap: 6px; margin-bottom: 6px; }
-  .row-top.wish-mode { grid-template-columns: 110px 120px 1fr; }
+  /* 지역 선택칸 + 세부지역 입력칸을 하나의 묶음으로 결합 */
+  .region-pair {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+  .region-pair select {
+    width: 86px;
+    flex: none;
+    padding: 7px 4px;
+  }
+  .region-pair input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 8px;
+  }
+
+  /* PC 화면 배치 (이전 레이아웃 유지) */
+  .row-top { display: grid; grid-template-columns: 125px 215px 1fr 110px; gap: 6px; margin-bottom: 6px; }
+  .row-top.wish-mode { grid-template-columns: 225px 1fr; }
   .row-bottom { display: flex; gap: 6px; }
   
+  /* 모바일 화면 배치 (이전 레이아웃 유지: 날짜 + [시도+세부지역] 나란히 같은 줄) */
   @media (max-width: 680px) {
-    .row-top { grid-template-columns: 1fr 1fr; }
+    .row-top { grid-template-columns: 118px 1fr; }
     .row-top #place { grid-column: 1 / -1; }
-    .row-top.wish-mode { grid-template-columns: 1fr 1fr; }
-    .row-top.wish-mode #place { grid-column: 1 / -1; }
+    .row-top #rating { grid-column: 1 / -1; }
+    .row-top.wish-mode { grid-template-columns: 1fr; }
   }
 
   select, input {
@@ -67,10 +86,10 @@
   th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
   th { background: #f8fafc; font-weight: 600; color: #475569; white-space: nowrap; }
   
-  .region-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .region-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex-wrap: nowrap; }
   .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
   .badge.wish { background: #ecfdf5; color: #047857; }
-  .sub-region-tag { font-size: 0.8rem; color: #475569; font-weight: 600; }
+  .sub-region-tag { font-size: 0.8rem; color: #475569; font-weight: 600; white-space: nowrap; }
   
   .act-group { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
   .done-btn { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; border-radius: 4px; padding: 4px 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -114,26 +133,28 @@
     <button id="tabWish" class="tab-btn" onclick="switchTab('wish')">📌 가고 싶은 곳 (<span id="cntWish">0</span>)</button>
   </div>
 
-  <!-- 입력 카드 (시/도 선택 + 세부지역 입력 분할) -->
+  <!-- 입력 카드 (이전 구조 유지 + 지역선택 폭 축소로 한 칸에 결합) -->
   <div class="card">
     <div class="row-top" id="formTopRow">
       <input type="date" id="visitDate">
-      <select id="region" onchange="updateSubRegionPlaceholder()">
-        <option value="경기도">경기도</option>
-        <option value="서울">서울</option>
-        <option value="인천">인천</option>
-        <option value="강원">강원</option>
-        <option value="충북">충북</option>
-        <option value="충남">충남</option>
-        <option value="대전/세종">대전/세종</option>
-        <option value="전북">전북</option>
-        <option value="전남/광주">전남/광주</option>
-        <option value="경북/대구">경북/대구</option>
-        <option value="경남/부산/울산">경남/부산/울산</option>
-        <option value="제주">제주</option>
-        <option value="해외">해외</option>
-      </select>
-      <input type="text" id="subRegion" placeholder="세부지역 (예: 의왕, 수원)">
+      <div class="region-pair">
+        <select id="region" onchange="updateSubRegionPlaceholder()">
+          <option value="경기도">경기도</option>
+          <option value="서울">서울</option>
+          <option value="인천">인천</option>
+          <option value="강원">강원</option>
+          <option value="충북">충북</option>
+          <option value="충남">충남</option>
+          <option value="대전/세종">대전/세종</option>
+          <option value="전북">전북</option>
+          <option value="전남/광주">전남/광주</option>
+          <option value="경북/대구">경북/대구</option>
+          <option value="경남/부산/울산">경남/부산/울산</option>
+          <option value="제주">제주</option>
+          <option value="해외">해외</option>
+        </select>
+        <input type="text" id="subRegion" placeholder="세부지역">
+      </div>
       <input type="text" id="place" placeholder="장소명 입력 (예: 백운호수)">
       <select id="rating">
         <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
@@ -152,7 +173,7 @@
   <!-- 조회 및 필터 카드 -->
   <div class="card">
     <div class="toolbar">
-      <select id="filterRegion" onchange="renderTable()" style="width: 115px; flex: none;">
+      <select id="filterRegion" onchange="renderTable()" style="width: 110px; flex: none;">
         <option value="ALL">전체 시/도</option>
         <option value="경기도">경기도</option>
         <option value="서울">서울</option>
@@ -238,22 +259,23 @@
     const reg = document.getElementById('region').value;
     const subEl = document.getElementById('subRegion');
     const examples = {
-      '경기도': '세부지역 (예: 의왕, 수원)',
-      '서울': '세부지역 (예: 강남, 성수)',
-      '인천': '세부지역 (예: 영흥도, 송도)',
-      '강원': '세부지역 (예: 속초, 강릉)',
-      '충북': '세부지역 (예: 단양, 제천)',
-      '충남': '세부지역 (예: 태안, 공주)',
-      '대전/세종': '세부지역 (예: 유성, 세종)',
-      '전북': '세부지역 (예: 전주, 군산)',
-      '전남/광주': '세부지역 (예: 여수, 순천)',
-      '경북/대구': '세부지역 (예: 경주, 포항)',
-      '경남/부산/울산': '세부지역 (예: 통영, 해운대)',
-      '제주': '세부지역 (예: 애월, 서귀포)',
-      '해외': '국가/도시 (예: 일본 오사카)'
+      '경기도': '예: 수원, 의왕',
+      '서울': '예: 강남, 성수',
+      '인천': '예: 영흥도, 송도',
+      '강원': '예: 속초, 강릉',
+      '충북': '예: 단양, 제천',
+      '충남': '예: 태안, 공주',
+      '대전/세종': '예: 유성, 세종',
+      '전북': '예: 전주, 군산',
+      '전남/광주': '예: 여수, 순천',
+      '경북/대구': '예: 경주, 포항',
+      '경남/부산/울산': '예: 통영, 해운대',
+      '제주': '예: 애월, 서귀포',
+      '해외': '예: 오사카'
     };
-    subEl.placeholder = examples[reg] || '세부지역 입력 (선택)';
+    subEl.placeholder = examples[reg] || '세부지역';
   }
+  updateSubRegionPlaceholder();
 
   function bindEnter(id) {
     const el = document.getElementById(id);
@@ -331,7 +353,6 @@
 
     saveAndRender();
 
-    // 같은 날·같은 세부지역에서 여러 장소를 연속 기록하기 편하도록 시/도, 세부지역, 날짜는 유지하고 장소·메모만 비움
     document.getElementById('place').value = '';
     document.getElementById('memo').value = '';
     setTimeout(() => {
@@ -436,7 +457,7 @@
       tbody.innerHTML = filtered.map(item => `
         <tr>
           <td style="white-space:nowrap; color:#64748b;">${escapeHtml(item.visitDate || '-')}</td>
-          <td>${renderRegionCell(item, false)}</td>
+          <td style="white-space:nowrap;">${renderRegionCell(item, false)}</td>
           <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.place)}</td>
           <td style="white-space:nowrap;">${escapeHtml(item.rating)}</td>
           <td style="min-width:140px;">${escapeHtml(item.memo)}</td>
@@ -458,7 +479,7 @@
       }
       tbody.innerHTML = filtered.map(item => `
         <tr>
-          <td>${renderRegionCell(item, true)}</td>
+          <td style="white-space:nowrap;">${renderRegionCell(item, true)}</td>
           <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.place)}</td>
           <td style="min-width:150px;">${escapeHtml(item.memo)}</td>
           <td>
