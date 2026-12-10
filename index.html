@@ -17,7 +17,13 @@
   body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); max-width: 860px; margin: 0 auto; font-size: 14px; }
   
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
-  h1 { font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  h1 { font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .edit-title-btn {
+    background: none; border: 1px solid #cbd5e1; color: #64748b; border-radius: 4px;
+    font-size: 0.72rem; padding: 2px 5px; cursor: pointer;
+  }
+  .edit-title-btn:hover { background: #e2e8f0; color: #1e293b; }
   .count { font-size: 0.8rem; color: #64748b; font-weight: normal; }
 
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -31,7 +37,7 @@
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
   
-  /* 지역 선택칸 + 세부지역 입력칸을 하나의 묶음으로 결합 */
+  /* 지역 선택칸 + 세부지역 입력칸 한 묶음 */
   .region-pair {
     display: flex;
     gap: 4px;
@@ -49,12 +55,12 @@
     padding: 7px 8px;
   }
 
-  /* PC 화면 배치 (이전 레이아웃 유지) */
+  /* PC 화면 배치 */
   .row-top { display: grid; grid-template-columns: 125px 215px 1fr 110px; gap: 6px; margin-bottom: 6px; }
   .row-top.wish-mode { grid-template-columns: 225px 1fr; }
   .row-bottom { display: flex; gap: 6px; }
   
-  /* 모바일 화면 배치 (이전 레이아웃 유지: 날짜 + [시도+세부지역] 나란히 같은 줄) */
+  /* 모바일 화면 배치 */
   @media (max-width: 680px) {
     .row-top { grid-template-columns: 118px 1fr; }
     .row-top #place { grid-column: 1 / -1; }
@@ -119,7 +125,11 @@
 <body>
 
   <div class="header">
-    <h1>📍 나의 여행 · 방문 기록장 <span class="count" id="totalCount">현재 0건</span></h1>
+    <div class="title-wrap">
+      <h1 onclick="renameLogBook()" title="클릭하여 기록장 이름 변경">📍 <span id="appTitleText">나의 여행 · 방문 기록장</span></h1>
+      <button type="button" class="edit-title-btn" onclick="renameLogBook()">이름변경</button>
+      <span class="count" id="totalCount">현재 0건</span>
+    </div>
     <div style="display:flex; gap:5px;">
       <input type="file" id="csvFileInput" accept=".csv" style="display:none" onchange="importCSV(event)">
       <button class="btn-sub" onclick="document.getElementById('csvFileInput').click()">📂 불러오기</button>
@@ -133,7 +143,7 @@
     <button id="tabWish" class="tab-btn" onclick="switchTab('wish')">📌 가고 싶은 곳 (<span id="cntWish">0</span>)</button>
   </div>
 
-  <!-- 입력 카드 (이전 구조 유지 + 지역선택 폭 축소로 한 칸에 결합) -->
+  <!-- 입력 카드 -->
   <div class="card">
     <div class="row-top" id="formTopRow">
       <input type="date" id="visitDate">
@@ -230,14 +240,65 @@
   </div>
 
 <script>
-  const STORAGE_KEY = 'my_travel_logs_v1';
+  // 접속한 주소 경로(저장소 이름)를 자동 추출하여 기록장별 독립 저장소 키 생성
+  function getNamespaceKey() {
+    const path = window.location.pathname
+      .replace(/\/index\.html$/i, '')
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    return path || 'default';
+  }
+
+  const NS = getNamespaceKey();
+  const STORAGE_KEY = 'my_travel_logs_' + NS;
+  const TITLE_KEY = 'my_travel_title_' + NS;
+  const LEGACY_KEY = 'my_travel_logs_v1';
+
   let currentTab = 'visited';
   let records = [];
   let isAdding = false;
   let targetVisitId = null;
 
+  // 기록장 이름 불러오기 및 반영
+  function loadTitle() {
+    let savedTitle = '';
+    try {
+      savedTitle = localStorage.getItem(TITLE_KEY) || '';
+    } catch (e) {}
+    if (!savedTitle) {
+      savedTitle = (NS !== 'default') ? `기록장 (${NS})` : '나의 여행 · 방문 기록장';
+    }
+    document.getElementById('appTitleText').textContent = savedTitle;
+    document.title = savedTitle;
+  }
+
+  function renameLogBook() {
+    const current = document.getElementById('appTitleText').textContent;
+    const next = prompt('이 기록장의 이름을 입력해 주세요 (CSV 저장 파일명에도 자동 반영됩니다):', current);
+    if (next && next.trim()) {
+      const trimmed = next.trim();
+      document.getElementById('appTitleText').textContent = trimmed;
+      document.title = trimmed;
+      try {
+        localStorage.setItem(TITLE_KEY, trimmed);
+      } catch (e) {}
+    }
+  }
+
+  loadTitle();
+
+  // 데이터 로드 (첫 번째 기존 기록장이 비어있을 경우 기존 v1 데이터 자동 이관)
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw && !localStorage.getItem('my_travel_migrated_v1')) {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        raw = legacy;
+        localStorage.setItem(STORAGE_KEY, legacy);
+        localStorage.setItem('my_travel_migrated_v1', 'done');
+      }
+    }
+    const saved = JSON.parse(raw || '[]');
     records = saved.map(item => ({
       ...item,
       status: item.status || 'visited',
@@ -506,11 +567,13 @@
         .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
       csv += row + '\n';
     });
+    const rawTitle = document.getElementById('appTitleText').textContent || '여행기록';
+    const safeFileName = rawTitle.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `여행기록_${getTodayLocal()}.csv`;
+    a.download = `${safeFileName}_${getTodayLocal()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
