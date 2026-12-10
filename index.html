@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나의 여행 & 방문 기록장</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+  body {
+    margin: 0 auto;
+    padding: 12px;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 720px;
+    font-size: 13px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 15px; margin: 0; font-weight: 700; }
+  .count { font-size: 12px; color: #64748b; }
+  .card {
+    background: var(--card);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .row-line {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  select, input {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    background: #fff;
+    color: var(--text);
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .in-date { width: 122px; flex: none; }
+  .in-region { width: 118px; flex: none; }
+  .in-place { flex: 1; min-width: 140px; }
+  .in-rating { width: 105px; flex: none; }
+  .in-memo { flex: 1; min-width: 200px; }
+  button {
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-save { background: var(--primary); color: #fff; flex: none; }
+  .btn-save:hover { background: #1d4ed8; }
+  .btn-sub { background: #f1f5f9; border: 1px solid var(--border); color: #334155; font-size: 12px; padding: 0 10px; }
+  .btn-sub:hover { background: #e2e8f0; }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th { background: #f1f5f9; font-weight: 600; color: #475569; white-space: nowrap; }
+  tr:hover td { background: #f8fafc; }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 600;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .del-btn {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    height: 22px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .del-btn:hover { color: #ef4444; background: #fee2e2; }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>📍 여행 · 방문 기록장</h1>
+    <span class="count" id="totalCount">총 0건</span>
+  </header>
+
+  <div class="card">
+    <!-- 첫째 줄: 날짜 / 지역 / 장소 / 별점 -->
+    <div class="row-line">
+      <input type="date" id="visitDate" class="in-date" title="날짜">
+      <select id="region" class="in-region" title="지역">
+        <option value="경기도">경기도</option>
+        <option value="서울">서울</option>
+        <option value="인천">인천</option>
+        <option value="강원">강원</option>
+        <option value="충북">충북</option>
+        <option value="충남">충남</option>
+        <option value="대전/세종">대전/세종</option>
+        <option value="전북">전북</option>
+        <option value="전남/광주">전남/광주</option>
+        <option value="경북/대구">경북/대구</option>
+        <option value="경남/부산/울산">경남/부산/울산</option>
+        <option value="제주">제주</option>
+        <option value="해외">해외</option>
+      </select>
+      <input type="text" id="place" class="in-place" placeholder="장소명 (예: 십리포해변)">
+      <select id="rating" class="in-rating" title="별점">
+        <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
+        <option value="⭐⭐⭐⭐" selected>⭐⭐⭐⭐</option>
+        <option value="⭐⭐⭐">⭐⭐⭐</option>
+        <option value="⭐⭐">⭐⭐</option>
+        <option value="⭐">⭐</option>
+      </select>
+    </div>
+
+    <!-- 둘째 줄: 내용 한 줄 + 추가 버튼 -->
+    <div class="row-line" style="margin-bottom: 0;">
+      <input type="text" id="memo" class="in-memo" placeholder="메모 한 줄 (메뉴, 주차, 분위기, 팁 등 - 엔터키로 바로 추가)">
+      <button type="button" class="btn-save" id="btnAdd">+ 기록추가</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <select id="filterRegion" style="width: 105px;">
+          <option value="ALL">전체 지역</option>
+          <option value="경기도">경기도</option>
+          <option value="서울">서울</option>
+          <option value="인천">인천</option>
+          <option value="강원">강원</option>
+          <option value="충북">충북</option>
+          <option value="충남">충남</option>
+          <option value="대전/세종">대전/세종</option>
+          <option value="전북">전북</option>
+          <option value="전남/광주">전남/광주</option>
+          <option value="경북/대구">경북/대구</option>
+          <option value="경남/부산/울산">경남/부산/울산</option>
+          <option value="제주">제주</option>
+          <option value="해외">해외</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="장소·메모 검색..." style="width: 150px;">
+      </div>
+      <div class="toolbar-right">
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none">
+        <button type="button" class="btn-sub" id="btnImport">📂 불러오기</button>
+        <button type="button" class="btn-sub" id="btnExport">💾 CSV저장</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 88px;">날짜</th>
+            <th style="width: 85px;">지역</th>
+            <th style="width: 130px;">장소</th>
+            <th style="width: 85px;">별점</th>
+            <th>메모</th>
+            <th style="width: 30px;"></th>
+          </tr>
+        </thead>
+        <tbody id="recordList"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'my_travel_logs_v3';
+  let records = [];
+  let isAdding = false;
+
+  function loadStorage() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) records = JSON.parse(saved);
+    } catch (e) {
+      records = [];
+    }
+  }
+
+  function saveStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    } catch (e) {}
+  }
+
+  function setToday() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const localISOTime = new Date(now - offset).toISOString().slice(0, 10);
+    document.getElementById('visitDate').value = localISOTime;
+  }
+
+  function addRecord() {
+    if (isAdding) return;
+
+    const visitDate = document.getElementById('visitDate').value;
+    const region = document.getElementById('region').value;
+    const placeEl = document.getElementById('place');
+    const place = placeEl.value.trim();
+    const rating = document.getElementById('rating').value;
+    const memoEl = document.getElementById('memo');
+    const memo = memoEl.value.trim();
+
+    if (!place) {
+      alert('장소명을 입력해 주세요.');
+      placeEl.focus();
+      return;
+    }
+
+    isAdding = true;
+
+    const newItem = {
+      id: Date.now() + Math.floor(Math.random() * 10000),
+      visitDate,
+      region,
+      place,
+      rating,
+      memo
+    };
+
+    records.unshift(newItem);
+    saveStorage();
+    renderTable();
+
+    placeEl.value = '';
+    memoEl.value = '';
+    placeEl.focus();
+
+    setTimeout(() => { isAdding = false; }, 100);
+  }
+
+  function deleteRecord(id) {
+    if (!confirm('이 기록을 삭제할까요?')) return;
+    records = records.filter(item => item.id !== id);
+    saveStorage();
+    renderTable();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, function(m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function renderTable() {
+    const filterReg = document.getElementById('filterRegion').value;
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+    const tbody = document.getElementById('recordList');
+
+    const sorted = [...records].sort((a, b) => (b.visitDate || '').localeCompare(a.visitDate || ''));
+
+    const filtered = sorted.filter(item => {
+      const matchReg = filterReg === 'ALL' || item.region === filterReg;
+      const matchKey = !keyword ||
+        (item.place || '').toLowerCase().includes(keyword) ||
+        (item.memo || '').toLowerCase().includes(keyword);
+      return matchReg && matchKey;
+    });
+
+    document.getElementById('totalCount').textContent = '총 ' + filtered.length + '건';
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">기록된 장소가 없습니다.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => `
+      <tr>
+        <td style="white-space:nowrap; color:#64748b;">${escapeHtml(item.visitDate || '-')}</td>
+        <td><span class="badge">${escapeHtml(item.region)}</span></td>
+        <td style="font-weight:600; white-space:nowrap;">${escapeHtml(item.place)}</td>
+        <td style="white-space:nowrap;">${escapeHtml(item.rating)}</td>
+        <td>${escapeHtml(item.memo)}</td>
+        <td style="text-align:center;"><button type="button" class="del-btn" data-id="${item.id}">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function exportCSV() {
+    if (records.length === 0) { alert('저장할 기록이 없습니다.'); return; }
+    let csv = '\uFEFF날짜,지역,장소,별점,메모\n';
+    records.forEach(r => {
+      const row = [r.visitDate, r.region, r.place, r.rating, r.memo]
+        .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',');
+      csv += row + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '여행기록_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCSV(text) {
+    const cleanText = text.replace(/^\uFEFF/, '');
+    const rows = [];
+    let currentRow = [];
+    let currentCell = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i++) {
+      const char = cleanText[i];
+      const nextChar = cleanText[i + 1];
+
+      if (char === '"') {
+        if (inQuotes && nextChar === '"') {
+          currentCell += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        currentRow.push(currentCell);
+        currentCell = '';
+      } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
+        if (char === '\r') i++;
+        currentRow.push(currentCell);
+        if (currentRow.some(cell => cell.trim() !== '')) rows.push(currentRow);
+        currentRow = [];
+        currentCell = '';
+      } else {
+        currentCell += char;
+      }
+    }
+    if (currentCell !== '' || currentRow.length > 0) {
+      currentRow.push(currentCell);
+      if (currentRow.some(cell => cell.trim() !== '')) rows.push(currentRow);
+    }
+    return rows;
+  }
+
+  function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const rows = parseCSV(e.target.result);
+        if (rows.length <= 1) {
+          alert('불러올 데이터가 없는 파일입니다.');
+          return;
+        }
+
+        const header = rows[0].map(h => h.trim());
+        const isOldFormat = header[0] === '지역';
+
+        const imported = rows.slice(1).map((cols, idx) => {
+          if (isOldFormat) {
+            return {
+              id: Date.now() + idx + Math.random(),
+              region: (cols[0] || '기타').trim(),
+              place: (cols[1] || '').trim(),
+              visitDate: (cols[2] || '').trim(),
+              rating: (cols[3] || '⭐⭐⭐⭐').trim(),
+              memo: (cols[4] || '').trim()
+            };
+          } else {
+            return {
+              id: Date.now() + idx + Math.random(),
+              visitDate: (cols[0] || '').trim(),
+              region: (cols[1] || '기타').trim(),
+              place: (cols[2] || '').trim(),
+              rating: (cols[3] || '⭐⭐⭐⭐').trim(),
+              memo: (cols[4] || '').trim()
+            };
+          }
+        }).filter(item => item.place !== '');
+
+        if (imported.length === 0) {
+          alert('유효한 장소 기록을 찾지 못했습니다.');
+          return;
+        }
+
+        if (records.length > 0) {
+          const merge = confirm(
+            '총 ' + imported.length + '건의 기록을 찾았습니다.\n\n' +
+            '[확인] 기존 기록에 합치기 (중복 제외)\n' +
+            '[취소] 기존 기록을 지우고 이 파일로 교체하기'
+          );
+
+          if (merge) {
+            const existingKeys = new Set(records.map(r => `${r.region}|${r.place}|${r.visitDate}`));
+            const newOnes = imported.filter(item => !existingKeys.has(`${item.region}|${item.place}|${item.visitDate}`));
+            records = [...newOnes, ...records];
+            alert('중복을 제외한 ' + newOnes.length + '건이 추가되었습니다.');
+          } else {
+            records = imported;
+            alert('총 ' + imported.length + '건의 기록으로 교체되었습니다.');
+          }
+        } else {
+          records = imported;
+          alert('총 ' + imported.length + '건의 기록을 불러왔습니다.');
+        }
+
+        saveStorage();
+        renderTable();
+      } catch (err) {
+        alert('파일을 읽는 중 오류가 발생했습니다.');
+      } finally {
+        event.target.value = '';
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  // 한글 입력(IME 조합 중) Enter 이중 발생 방지 처리
+  function handleEnterKey(e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addRecord();
+    }
+  }
+
+  document.getElementById('place').addEventListener('keydown', handleEnterKey);
+  document.getElementById('memo').addEventListener('keydown', handleEnterKey);
+  document.getElementById('btnAdd').addEventListener('click', addRecord);
+  document.getElementById('btnExport').addEventListener('click', exportCSV);
+  document.getElementById('btnImport').addEventListener('click', () => document.getElementById('csvFileInput').click());
+  document.getElementById('csvFileInput').addEventListener('change', importCSV);
+  document.getElementById('filterRegion').addEventListener('change', renderTable);
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('recordList').addEventListener('click', function(e) {
+    if (e.target.classList.contains('del-btn')) {
+      deleteRecord(Number(e.target.getAttribute('data-id')));
+    }
+  });
+
+  setToday();
+  loadStorage();
+  renderTable();
+</script>
+</body>
+</html>
